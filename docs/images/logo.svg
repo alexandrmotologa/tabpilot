@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+
+    <linearGradient id="cyan-optic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5ff" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+
+    <linearGradient id="amber-beak" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Luxury White Squircle Container -->
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)">
+      <!-- Hexagonal Architectural Gateway -->
+      <polygon
+        points="0,-390 338,-195 338,195 0,390 -338,195 -338,-195"
+        fill="none"
+        stroke="#0f172a"
+        stroke-width="40"
+        stroke-linejoin="round"
+      />
+      <polygon
+        points="0,-355 307,-177 307,177 0,355 -307,177 -307,-177"
+        fill="none"
+        stroke="#00f5ff"
+        stroke-width="4"
+        opacity="0.4"
+        stroke-dasharray="16, 12"
+      />
+
+      <!-- 100% Watertight Solid Base Silhouette (Peregrine Falcon) -->
+      <path
+        d="M 0,-278 L 68,-254 L 106,-194 L 88,-132 L 268,-112 L 292,42 L 210,164 L 116,228 L 0,318 L -116,228 L -210,164 L -292,42 L -268,-112 L -88,-132 L -106,-194 L -68,-254 Z"
+        fill="#0b0f19"
+      />
+
+      <!-- Swept Raptor Wing Shoulders & Pinions -->
+      <polygon points="-88,-132 -268,-112 -214,-24 -106,-62" fill="#334155" />
+      <polygon points="88,-132 268,-112 214,-24 106,-62" fill="#1e293b" />
+
+      <polygon points="-268,-112 -292,42 -208,68 -214,-24" fill="#1e293b" />
+      <polygon points="268,-112 292,42 208,68 214,-24" fill="#0f172a" />
+
+      <polygon points="-214,-24 -208,68 -108,42 -106,-62" fill="#475569" />
+      <polygon points="214,-24 208,68 108,42 106,-62" fill="#334155" />
+
+      <polygon points="-292,42 -210,164 -132,126 -208,68" fill="#0f172a" />
+      <polygon points="292,42 210,164 132,126 208,68" fill="#0f172a" />
+
+      <polygon points="-208,68 -132,126 -94,88 -108,42" fill="#334155" />
+      <polygon points="208,68 132,126 94,88 108,42" fill="#1e293b" />
+
+      <!-- Cyan Aerodynamic Wing Leading Edge Accents -->
+      <polygon points="-258,-102 -276,-48 -246,-54 -234,-94" fill="url(#cyan-optic)" />
+      <polygon points="258,-102 276,-48 246,-54 234,-94" fill="url(#cyan-optic)" />
+
+      <!-- Falcon Breast Shield -->
+      <polygon points="0,-104 -106,-62 -108,42 0,118" fill="#334155" />
+      <polygon points="0,-104 106,-62 108,42 0,118" fill="#1e293b" />
+      <polygon points="0,-54 -64,8 0,94 64,8" fill="#475569" />
+      <polygon points="0,-30 -38,10 0,68 38,10" fill="#64748b" />
+
+      <!-- Tapered Flight Tail -->
+      <polygon points="-108,42 0,118 -56,222 -132,126" fill="#1e293b" />
+      <polygon points="108,42 0,118 56,222 132,126" fill="#0f172a" />
+      <polygon points="0,118 -56,222 0,318 56,222" fill="#334155" />
+      <polygon points="-210,164 -116,228 -56,222 -132,126" fill="#1e293b" />
+      <polygon points="210,164 116,228 56,222 132,126" fill="#1e293b" />
+
+      <!-- Falcon Crown & Sharp Brow -->
+      <polygon points="0,-278 -68,-254 -44,-196 0,-212" fill="#334155" />
+      <polygon points="0,-278 68,-254 44,-196 0,-212" fill="#1e293b" />
+      <polygon points="0,-212 -44,-196 0,-148 44,-196" fill="#475569" />
+
+      <!-- Fierce Angled Supraorbital Brow Ridge -->
+      <polygon points="-68,-254 -106,-194 -34,-176 -44,-196" fill="#0f172a" />
+      <polygon points="68,-254 106,-194 34,-176 44,-196" fill="#0f172a" />
+
+      <!-- Peregrine Cheek & Malar Facets -->
+      <polygon points="-106,-194 -88,-132 -36,-126 -34,-176" fill="#94a3b8" />
+      <polygon points="106,-194 88,-132 36,-126 34,-176" fill="#cbd5e1" />
+      <polygon points="-88,-132 -66,-96 -36,-126" fill="#0f172a" />
+      <polygon points="88,-132 66,-96 36,-126" fill="#0f172a" />
+      <polygon points="-36,-126 0,-148 0,-96 -28,-102" fill="#64748b" />
+      <polygon points="36,-126 0,-148 0,-96 28,-102" fill="#94a3b8" />
+
+      <!-- Angled Predator Eyes (Almond Slant + Slit Pupils) -->
+      <polygon points="-88,-182 -38,-168 -44,-146 -80,-156" fill="url(#cyan-optic)" />
+      <polygon points="88,-182 38,-168 44,-146 80,-156" fill="url(#cyan-optic)" />
+      <polygon points="-65,-175 -59,-173 -61,-152 -67,-154" fill="#0b0f19" />
+      <polygon points="65,-175 59,-173 61,-152 67,-154" fill="#0b0f19" />
+
+      <!-- Hooked Raptor Beak -->
+      <polygon points="0,-148 -24,-120 0,-102 24,-120" fill="#fbbf24" />
+      <polygon points="-24,-120 0,-102 0,-60 -15,-92" fill="url(#amber-beak)" />
+      <polygon points="24,-120 0,-102 0,-60 15,-92" fill="#b45309" />
+
+      <!-- Center Telemetry Core Diamond -->
+      <polygon points="0,-14 18,10 0,34 -18,10" fill="url(#cyan-optic)" />
+    </g>
+  </g>
+</svg>

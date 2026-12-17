@@ -38,6 +38,10 @@ body {
   line-height: 1.45;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 button,
 input,
 select,

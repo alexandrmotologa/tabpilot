@@ -223,7 +223,7 @@ function renderExtraction() {
     input.id = inputId;
     input.className = isLong ? "textarea-input" : "text-input";
     if (input instanceof HTMLTextAreaElement) {
-      input.rows = 2;
+      input.rows = val.length > 100 ? 3 : 2;
     } else {
       input.type = "text";
     }

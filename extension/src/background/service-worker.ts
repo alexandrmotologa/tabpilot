@@ -32,9 +32,24 @@ function buildAuthHeaders(token: string): Record<string, string> {
   return headers;
 }
 
-async function getActiveTab(): Promise<chrome.tabs.Tab> {
+async function resolveTargetTab(): Promise<chrome.tabs.Tab | undefined> {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  const tab = tabs[0];
+  const active = tabs[0];
+  const ownPanelPrefix = `chrome-extension://${chrome.runtime.id}/sidepanel.html`;
+  if (active?.url?.startsWith(ownPanelPrefix)) {
+    const winTabs = await chrome.tabs.query({ currentWindow: true });
+    const candidates = winTabs
+      .filter((t) => t.id !== active.id && !t.url?.startsWith(ownPanelPrefix) && !isRestrictedTabUrl(t.url))
+      .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
+    if (candidates[0]) {
+      return candidates[0];
+    }
+  }
+  return active;
+}
+
+async function getActiveTab(): Promise<chrome.tabs.Tab> {
+  const tab = await resolveTargetTab();
   if (!tab || typeof tab.id !== "number") {
     throw new Error("No active browser tab found.");
   }
@@ -60,8 +75,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     switch (msg?.type) {
       case "GET_ACTIVE_TAB_META": {
-        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        const tab = tabs[0];
+        const tab = await resolveTargetTab();
         sendResponse({
           ok: true,
           url: tab?.url || "",
