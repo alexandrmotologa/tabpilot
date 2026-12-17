@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/alexandrmotologa/tabpilot/backend/internal/schemas"
 	"github.com/alexandrmotologa/tabpilot/backend/internal/security"
@@ -98,8 +99,8 @@ func (e *Extractor) Extract(ctx context.Context, req schemas.ExtractRequest) (sc
 func sanitizeSnapshot(s schemas.DOMSnapshot) schemas.DOMSnapshot {
 	out := s
 	out.RawText = security.RedactCreditCards(s.RawText)
-	if len(out.RawText) > 30000 {
-		out.RawText = out.RawText[:30000]
+	if truncatedText, wasTruncated := truncateUTF8(out.RawText, 30000); wasTruncated {
+		out.RawText = truncatedText
 		out.Truncated = true
 	}
 	chunks := make([]schemas.DOMChunk, 0, len(s.Chunks))
@@ -113,6 +114,17 @@ func sanitizeSnapshot(s schemas.DOMSnapshot) schemas.DOMSnapshot {
 	}
 	out.Chunks = chunks
 	return out
+}
+
+func truncateUTF8(s string, maxBytes int) (string, bool) {
+	if len(s) <= maxBytes {
+		return s, false
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut], true
 }
 
 func (e *Extractor) selectProvider() (string, string) {

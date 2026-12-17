@@ -4,11 +4,13 @@ const state = {
   selectedDelivery: null,
   selectedAttempts: [],
   originalPayloadText: "",
+  editorSeedId: null,
   statusFilter: "ALL",
   searchQuery: "",
   receiverMode: "200",
   activeTab: "inspector",
   lastTableSig: "",
+  apiToken: sessionStorage.getItem("tabpilot_api_token") || "",
 };
 
 const els = {
@@ -23,6 +25,9 @@ const els = {
   n8nSchemaSelect: document.getElementById("n8nSchemaSelect"),
   exportN8NBtn: document.getElementById("exportN8NBtn"),
   toastBanner: document.getElementById("toastBanner"),
+  authGateCard: document.getElementById("authGateCard"),
+  apiTokenPromptInput: document.getElementById("apiTokenPromptInput"),
+  unlockTokenBtn: document.getElementById("unlockTokenBtn"),
   queueMeta: document.getElementById("queueMeta"),
   emptyQueue: document.getElementById("emptyQueue"),
   seedSampleBtn: document.getElementById("seedSampleBtn"),
@@ -44,6 +49,7 @@ const els = {
   replayOriginalBtn: document.getElementById("replayOriginalBtn"),
   replayEditedBtn: document.getElementById("replayEditedBtn"),
   diffViewer: document.getElementById("diffViewer"),
+  evidenceList: document.getElementById("evidenceList"),
   attemptsList: document.getElementById("attemptsList"),
   receiverLogsList: document.getElementById("receiverLogsList"),
 };
@@ -59,11 +65,20 @@ function showToast(message, kind = "success") {
 }
 
 async function apiFetch(url, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (state.apiToken) {
+    headers["Authorization"] = `Bearer ${state.apiToken}`;
+  }
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
+    headers,
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    els.authGateCard.hidden = false;
+    throw new Error(data.error || "API token required");
+  }
+  els.authGateCard.hidden = true;
   if (!res.ok && res.status !== 202) {
     throw new Error(data.error || `Request failed with HTTP ${res.status}`);
   }
@@ -207,15 +222,17 @@ function renderInspector() {
   els.detailTarget.textContent = d.targetUrl;
   els.detailSource.textContent = d.pageTitle ? `${d.pageTitle} (${d.pageUrl})` : d.pageUrl || "-";
 
-  const formatted = prettyJSON(d.payloadJson);
-  if (state.originalPayloadText !== formatted && document.activeElement !== els.payloadEditor) {
-    state.originalPayloadText = formatted;
-    els.payloadEditor.value = formatted;
-  } else if (!state.originalPayloadText) {
-    state.originalPayloadText = formatted;
-    els.payloadEditor.value = formatted;
+  const formattedOriginal = prettyJSON(d.originalPayloadJson || d.payloadJson);
+  const formattedCurrent = prettyJSON(d.payloadJson);
+  state.originalPayloadText = formattedOriginal;
+
+  if (state.editorSeedId !== d.id || document.activeElement !== els.payloadEditor) {
+    state.editorSeedId = d.id;
+    els.payloadEditor.value = formattedCurrent;
   }
   els.diffViewer.textContent = computeLineDiff(state.originalPayloadText, els.payloadEditor.value);
+
+  renderEvidence(d.evidenceJson);
 
   els.attemptsList.innerHTML = "";
   if (state.selectedAttempts.length === 0) {
@@ -275,6 +292,53 @@ function renderReceiverLogs(logs) {
     body.textContent = log.bodyPreview;
     li.append(head, body);
     els.receiverLogsList.appendChild(li);
+  }
+}
+
+function renderEvidence(rawEvidence) {
+  els.evidenceList.innerHTML = "";
+  let parsed = {};
+  try {
+    parsed = typeof rawEvidence === "string" ? JSON.parse(rawEvidence || "{}") : (rawEvidence || {});
+  } catch {
+    parsed = {};
+  }
+  const entries = Object.entries(parsed);
+  if (entries.length === 0) {
+    const li = document.createElement("li");
+    li.className = "attempt-card";
+    li.textContent = "No DOM evidence attached to this delivery.";
+    els.evidenceList.appendChild(li);
+    return;
+  }
+  for (const [key, ev] of entries) {
+    const li = document.createElement("li");
+    li.className = "attempt-card";
+    const head = document.createElement("div");
+    head.className = "evidence-row-head";
+    const name = document.createElement("strong");
+    name.className = "mono";
+    name.textContent = key;
+    const badge = document.createElement("span");
+    const status = ev?.status || "EMPTY";
+    badge.className = `status-badge status-${status === "VERIFIED" ? "DELIVERED" : status === "NEEDS_HUMAN_INPUT" ? "RETRYING" : "PENDING"}`;
+    badge.textContent = status;
+    head.append(name, badge);
+    li.appendChild(head);
+
+    if (ev?.quote) {
+      const q = document.createElement("p");
+      q.className = "attempt-snippet";
+      q.textContent = `"${ev.quote}"`;
+      li.appendChild(q);
+    }
+    if (ev?.selector) {
+      const sel = document.createElement("p");
+      sel.className = "evidence-selector mono";
+      sel.textContent = `Selector: ${ev.selector}`;
+      li.appendChild(sel);
+    }
+    els.evidenceList.appendChild(li);
   }
 }
 
@@ -388,9 +452,35 @@ els.refreshBtn.addEventListener("click", async () => {
   await Promise.all([loadDeliveries(), loadReceiverStatus()]);
 });
 
-els.exportN8NBtn.addEventListener("click", () => {
+els.unlockTokenBtn.addEventListener("click", async () => {
+  state.apiToken = els.apiTokenPromptInput.value.trim();
+  sessionStorage.setItem("tabpilot_api_token", state.apiToken);
+  try {
+    await Promise.all([loadDeliveries(), loadReceiverStatus()]);
+    showToast("Console unlocked.", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+els.exportN8NBtn.addEventListener("click", async () => {
   const schema = els.n8nSchemaSelect.value;
-  window.location.href = `/api/n8n/${encodeURIComponent(schema)}?download=1`;
+  if (!state.apiToken) {
+    window.location.href = `/api/n8n/${encodeURIComponent(schema)}?download=1`;
+    return;
+  }
+  try {
+    const wf = await apiFetch(`/api/n8n/${encodeURIComponent(schema)}`);
+    const blob = new Blob([JSON.stringify(wf, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tabpilot_${schema.toLowerCase()}_n8n.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 });
 
 els.payloadEditor.addEventListener("input", () => {

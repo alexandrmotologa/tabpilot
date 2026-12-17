@@ -63,6 +63,21 @@ export function resolveSchemaDef(schemaId: SchemaID, customFields: FieldSpec[]):
   };
 }
 
+export function validateRequiredFields(
+  schemaId: SchemaID,
+  customFields: FieldSpec[],
+  values: Record<string, string>
+): string[] {
+  const def = resolveSchemaDef(schemaId, customFields);
+  const missing: string[] = [];
+  for (const spec of def.fields) {
+    if (spec.required && !(values[spec.key] || "").trim()) {
+      missing.push(spec.key);
+    }
+  }
+  return missing;
+}
+
 export function extractDeterministicLocal(
   schemaId: SchemaID,
   customFields: FieldSpec[],

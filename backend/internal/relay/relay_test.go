@@ -95,4 +95,11 @@ func TestDispatchIdempotencyAndReplay(t *testing.T) {
 	if decoded["email"] != "alex.updated@example.test" {
 		t.Fatalf("expected updated payload email, got %v", decoded["email"])
 	}
+	var origDecoded map[string]any
+	if err := json.Unmarshal([]byte(resReplay.Delivery.OriginalPayloadJSON), &origDecoded); err != nil {
+		t.Fatal(err)
+	}
+	if origDecoded["email"] != "alex@example.test" {
+		t.Fatalf("expected original payload email to remain preserved, got %v", origDecoded["email"])
+	}
 }

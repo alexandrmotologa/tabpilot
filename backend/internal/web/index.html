@@ -86,6 +86,20 @@
 
     <div id="toastBanner" class="toast" role="status" aria-live="polite" hidden></div>
 
+    <section id="authGateCard" class="auth-gate" hidden aria-label="Daemon API authentication">
+      <div class="auth-gate-inner">
+        <div>
+          <strong>API Token Required</strong>
+          <p class="auth-hint">This daemon has TABPILOT_API_TOKEN enabled. Enter your token to inspect and replay deliveries.</p>
+        </div>
+        <div class="auth-controls">
+          <label class="sr-only" for="apiTokenPromptInput">Daemon API Token</label>
+          <input id="apiTokenPromptInput" type="password" class="search-input mono" placeholder="Paste TABPILOT_API_TOKEN" />
+          <button type="button" id="unlockTokenBtn" class="btn-primary">Unlock Console</button>
+        </div>
+      </div>
+    </section>
+
     <div class="workspace">
       <section class="queue-panel" aria-label="Webhook delivery outbox">
         <div class="panel-header">
@@ -181,6 +195,11 @@
             <div class="subpanel">
               <h2>Payload Diff vs Original</h2>
               <pre id="diffViewer" class="diff-box mono"></pre>
+            </div>
+
+            <div class="subpanel">
+              <h2>Field Evidence (Quotes &amp; Selectors)</h2>
+              <ul id="evidenceList" class="attempts-list"></ul>
             </div>
 
             <div class="subpanel">

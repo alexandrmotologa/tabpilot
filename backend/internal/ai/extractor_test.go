@@ -2,7 +2,9 @@ package ai
 
 import (
 	"context"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/alexandrmotologa/tabpilot/backend/internal/schemas"
 )
@@ -76,5 +78,20 @@ func TestVerbatimAnchorClearsHallucinations(t *testing.T) {
 	}
 	if len(resp.NeedsHumanInput) != 1 || resp.NeedsHumanInput[0] != "unitPrice" {
 		t.Fatalf("expected unitPrice in NeedsHumanInput, got %v", resp.NeedsHumanInput)
+	}
+}
+
+func TestTruncateUTF8PreservesValidRunes(t *testing.T) {
+	// '€' is 3 bytes in UTF-8; 29999 'a' + '€' spans bytes 29999..30002.
+	raw := strings.Repeat("a", 29999) + "€" + "tail"
+	truncated, ok := truncateUTF8(raw, 30000)
+	if !ok {
+		t.Fatal("expected truncation")
+	}
+	if !utf8.ValidString(truncated) {
+		t.Fatal("expected truncated string to remain valid UTF-8")
+	}
+	if len(truncated) != 29999 {
+		t.Fatalf("expected cut cleanly before 3-byte rune at 29999, got %d", len(truncated))
 	}
 }

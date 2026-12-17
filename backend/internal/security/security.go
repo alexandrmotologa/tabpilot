@@ -92,9 +92,7 @@ func ValidateWebhookURL(raw string, allowLocal bool) (*url.URL, error) {
 
 	lowerHost := strings.ToLower(host)
 	if lowerHost == "metadata.google.internal" || strings.HasSuffix(lowerHost, ".internal") {
-		if !allowLocal || lowerHost != "host.docker.internal" {
-			return nil, ErrBlockedHost
-		}
+		return nil, ErrBlockedHost
 	}
 
 	if ip := net.ParseIP(host); ip != nil {

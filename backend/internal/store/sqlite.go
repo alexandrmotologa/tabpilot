@@ -27,6 +27,7 @@ type Delivery struct {
 	TargetURL           string `json:"targetUrl"`
 	PageURL             string `json:"pageUrl"`
 	PageTitle           string `json:"pageTitle"`
+	OriginalPayloadJSON string `json:"originalPayloadJson"`
 	PayloadJSON         string `json:"payloadJson"`
 	EvidenceJSON        string `json:"evidenceJson"`
 	Status              Status `json:"status"`
@@ -113,6 +114,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
 	target_url TEXT NOT NULL,
 	page_url TEXT NOT NULL DEFAULT '',
 	page_title TEXT NOT NULL DEFAULT '',
+	original_payload_json TEXT NOT NULL DEFAULT '',
 	payload_json TEXT NOT NULL,
 	evidence_json TEXT NOT NULL DEFAULT '{}',
 	status TEXT NOT NULL,
@@ -142,7 +144,35 @@ CREATE TABLE IF NOT EXISTS delivery_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_attempts_delivery_id ON delivery_attempts(delivery_id, attempt_no);
 `
-	_, err := s.db.Exec(ddl)
+	if _, err := s.db.Exec(ddl); err != nil {
+		return err
+	}
+	return s.ensureColumn("deliveries", "original_payload_json", "TEXT NOT NULL DEFAULT ''")
+}
+
+func (s *Store) ensureColumn(table, column, definition string) error {
+	rows, err := s.db.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull int
+		var dflt sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	_, err = s.db.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, definition))
 	return err
 }
 
@@ -163,18 +193,21 @@ func (s *Store) CreateOrGetIdempotent(ctx context.Context, d Delivery) (Delivery
 	if d.EvidenceJSON == "" {
 		d.EvidenceJSON = "{}"
 	}
+	if d.OriginalPayloadJSON == "" {
+		d.OriginalPayloadJSON = d.PayloadJSON
+	}
 
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO deliveries (
 			id, idempotency_key, schema_id, target_url, page_url, page_title,
-			payload_json, evidence_json, status, attempt_count, max_attempts,
+			original_payload_json, payload_json, evidence_json, status, attempt_count, max_attempts,
 			last_http_status, last_latency_ms, last_error, last_response_snippet,
 			next_retry_at, created_at, updated_at, delivered_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(idempotency_key) DO NOTHING
 	`,
 		d.ID, d.IdempotencyKey, d.SchemaID, d.TargetURL, d.PageURL, d.PageTitle,
-		d.PayloadJSON, d.EvidenceJSON, string(d.Status), d.AttemptCount, d.MaxAttempts,
+		d.OriginalPayloadJSON, d.PayloadJSON, d.EvidenceJSON, string(d.Status), d.AttemptCount, d.MaxAttempts,
 		d.LastHTTPStatus, d.LastLatencyMs, d.LastError, d.LastResponseSnippet,
 		d.NextRetryAt, d.CreatedAt, d.UpdatedAt, d.DeliveredAt,
 	)
@@ -193,7 +226,7 @@ func (s *Store) CreateOrGetIdempotent(ctx context.Context, d Delivery) (Delivery
 func (s *Store) GetByIdempotencyKey(ctx context.Context, key string) (Delivery, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT id, idempotency_key, schema_id, target_url, page_url, page_title,
-		       payload_json, evidence_json, status, attempt_count, max_attempts,
+		       original_payload_json, payload_json, evidence_json, status, attempt_count, max_attempts,
 		       last_http_status, last_latency_ms, last_error, last_response_snippet,
 		       next_retry_at, created_at, updated_at, delivered_at
 		FROM deliveries WHERE idempotency_key = ?
@@ -204,7 +237,7 @@ func (s *Store) GetByIdempotencyKey(ctx context.Context, key string) (Delivery, 
 func (s *Store) GetDelivery(ctx context.Context, id string) (Delivery, []Attempt, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT id, idempotency_key, schema_id, target_url, page_url, page_title,
-		       payload_json, evidence_json, status, attempt_count, max_attempts,
+		       original_payload_json, payload_json, evidence_json, status, attempt_count, max_attempts,
 		       last_http_status, last_latency_ms, last_error, last_response_snippet,
 		       next_retry_at, created_at, updated_at, delivered_at
 		FROM deliveries WHERE id = ?
@@ -253,7 +286,7 @@ func (s *Store) ListDeliveries(ctx context.Context, statusFilter, query string, 
 
 	sqlStr := `
 		SELECT id, idempotency_key, schema_id, target_url, page_url, page_title,
-		       payload_json, evidence_json, status, attempt_count, max_attempts,
+		       original_payload_json, payload_json, evidence_json, status, attempt_count, max_attempts,
 		       last_http_status, last_latency_ms, last_error, last_response_snippet,
 		       next_retry_at, created_at, updated_at, delivered_at
 		FROM deliveries`
@@ -368,7 +401,7 @@ func (s *Store) ClaimDueRetries(ctx context.Context, now time.Time, limit int) (
 	cutoff := now.UTC().Format(time.RFC3339Nano)
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, idempotency_key, schema_id, target_url, page_url, page_title,
-		       payload_json, evidence_json, status, attempt_count, max_attempts,
+		       original_payload_json, payload_json, evidence_json, status, attempt_count, max_attempts,
 		       last_http_status, last_latency_ms, last_error, last_response_snippet,
 		       next_retry_at, created_at, updated_at, delivered_at
 		FROM deliveries
@@ -416,12 +449,15 @@ func scanDelivery(sc scanner) (Delivery, error) {
 	var status string
 	err := sc.Scan(
 		&d.ID, &d.IdempotencyKey, &d.SchemaID, &d.TargetURL, &d.PageURL, &d.PageTitle,
-		&d.PayloadJSON, &d.EvidenceJSON, &status, &d.AttemptCount, &d.MaxAttempts,
+		&d.OriginalPayloadJSON, &d.PayloadJSON, &d.EvidenceJSON, &status, &d.AttemptCount, &d.MaxAttempts,
 		&d.LastHTTPStatus, &d.LastLatencyMs, &d.LastError, &d.LastResponseSnippet,
 		&d.NextRetryAt, &d.CreatedAt, &d.UpdatedAt, &d.DeliveredAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Delivery{}, sql.ErrNoRows
+	}
+	if d.OriginalPayloadJSON == "" {
+		d.OriginalPayloadJSON = d.PayloadJSON
 	}
 	d.Status = Status(status)
 	return d, err

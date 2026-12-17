@@ -9,7 +9,7 @@ import {
   type FieldSpec,
   type SchemaID,
 } from "../shared/types";
-import { resolveSchemaDef } from "../shared/fallbackExtractor";
+import { resolveSchemaDef, validateRequiredFields } from "../shared/fallbackExtractor";
 
 interface PanelState {
   settings: ExtensionSettings;
@@ -108,12 +108,15 @@ async function refreshActiveTabMeta() {
     const meta = await sendMessage<{ url: string; title: string; restricted: boolean }>({
       type: "GET_ACTIVE_TAB_META",
     });
-    if (!state.snapshot) {
-      els.tabTitle.textContent = meta.title || "Active Tab";
-      els.tabUrl.textContent = meta.url || "No URL";
-    }
+    els.tabTitle.textContent = meta.title || "Active Tab";
+    els.tabUrl.textContent = meta.url || "No URL";
+
     if (meta.restricted) {
       showNotice("Internal browser tab detected. Switch to a regular page or fixture to capture.", "warning");
+      return;
+    }
+    if (state.snapshot && meta.url && meta.url !== state.snapshot.url) {
+      showNotice("Active tab changed since capture. Click Capture Active Tab to refresh extracted fields.", "warning");
     }
   } catch {
     // Ignore when no active window
@@ -141,6 +144,7 @@ function renderCustomFields() {
       state.settings.customFields[idx].key = cleaned;
       state.settings.customFields[idx].label = cleaned;
       await chrome.storage.local.set({ customFields: state.settings.customFields });
+      if (state.snapshot) await runExtraction();
     });
 
     const kindSelect = document.createElement("select");
@@ -154,8 +158,12 @@ function renderCustomFields() {
       kindSelect.appendChild(opt);
     });
     kindSelect.addEventListener("change", async () => {
-      state.settings.customFields[idx].kind = kindSelect.value as FieldKind;
+      const nextKind = kindSelect.value as FieldKind;
+      state.settings.customFields[idx].kind = nextKind;
+      state.settings.customFields[idx].verbatim =
+        nextKind === "email" || nextKind === "phone" || nextKind === "url" || nextKind === "currency";
       await chrome.storage.local.set({ customFields: state.settings.customFields });
+      if (state.snapshot) await runExtraction();
     });
 
     const removeBtn = document.createElement("button");
@@ -166,6 +174,7 @@ function renderCustomFields() {
       state.settings.customFields.splice(idx, 1);
       await chrome.storage.local.set({ customFields: state.settings.customFields });
       renderCustomFields();
+      if (state.snapshot) await runExtraction();
     });
 
     row.append(keyInput, kindSelect, removeBtn);
@@ -194,6 +203,7 @@ function renderExtraction() {
 
     const card = document.createElement("div");
     card.className = `field-card ${status === "NEEDS_HUMAN_INPUT" && !val ? "needs-input" : ""}`;
+    card.dataset.fieldKey = spec.key;
 
     const labelRow = document.createElement("div");
     labelRow.className = "field-label-row";
@@ -218,14 +228,29 @@ function renderExtraction() {
       input.type = "text";
     }
     input.value = val;
+
+    const errMsg = document.createElement("p");
+    errMsg.className = "field-error";
+    errMsg.hidden = true;
+
     input.addEventListener("input", () => {
+      const trimmed = input.value.trim();
       state.editedFields[spec.key] = input.value;
-      if (input.value.trim()) {
-        card.classList.remove("needs-input");
+      if (trimmed) {
+        card.classList.remove("needs-input", "has-error");
+        errMsg.hidden = true;
+        if (status !== "VERIFIED") {
+          badge.className = "status-badge badge-VERIFIED";
+          badge.textContent = "VERIFIED";
+        }
+      } else if (spec.required) {
+        card.classList.add("needs-input");
+        badge.className = "status-badge badge-NEEDS_HUMAN_INPUT";
+        badge.textContent = "NEEDS_HUMAN_INPUT";
       }
     });
 
-    card.append(labelRow, input);
+    card.append(labelRow, input, errMsg);
 
     if (ev?.quote) {
       const chip = document.createElement("button");
@@ -344,6 +369,29 @@ els.captureBtn.addEventListener("click", async () => {
 
 els.approveDispatchBtn.addEventListener("click", async () => {
   if (!state.snapshot || !state.extraction) return;
+
+  const missing = validateRequiredFields(state.schemaId, state.settings.customFields, state.editedFields);
+  if (missing.length > 0) {
+    let firstInput: HTMLElement | null = null;
+    for (const key of missing) {
+      const card = els.fieldsContainer.querySelector<HTMLElement>(`.field-card[data-field-key="${key}"]`);
+      if (card) {
+        card.classList.add("has-error");
+        const errEl = card.querySelector<HTMLElement>(".field-error");
+        if (errEl) {
+          errEl.textContent = "Required before dispatch.";
+          errEl.hidden = false;
+        }
+        if (!firstInput) {
+          firstInput = card.querySelector<HTMLElement>("input, textarea");
+        }
+      }
+    }
+    firstInput?.focus();
+    showNotice(`Complete required fields before sending: ${missing.join(", ")}`, "error");
+    return;
+  }
+
   els.approveDispatchBtn.disabled = true;
   els.approveDispatchBtn.textContent = "Dispatching...";
   try {
@@ -384,6 +432,18 @@ async function init() {
   await loadSettings();
   renderCustomFields();
   await Promise.all([refreshHealth(), refreshActiveTabMeta()]);
+  if (typeof chrome !== "undefined" && chrome.tabs?.onActivated) {
+    chrome.tabs.onActivated.addListener(() => {
+      void refreshActiveTabMeta();
+    });
+  }
+  if (typeof chrome !== "undefined" && chrome.tabs?.onUpdated) {
+    chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+      if (changeInfo.url || changeInfo.status === "complete") {
+        void refreshActiveTabMeta();
+      }
+    });
+  }
   // Ensure BUILTIN_SCHEMAS stays referenced for schema integrity.
   void BUILTIN_SCHEMAS;
 }

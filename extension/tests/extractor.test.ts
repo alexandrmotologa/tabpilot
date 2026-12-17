@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { captureDomSnapshot, buildCssSelector, flashSelectorInPage } from "../src/content/extractor";
-import { extractDeterministicLocal } from "../src/shared/fallbackExtractor";
+import { extractDeterministicLocal, resolveSchemaDef, validateRequiredFields } from "../src/shared/fallbackExtractor";
 import { isRestrictedTabUrl } from "../src/shared/types";
 
 describe("DOM Capture & Security Exclusions", () => {
@@ -60,5 +60,18 @@ describe("DOM Capture & Security Exclusions", () => {
     expect(isRestrictedTabUrl("https://chromewebstore.google.com/detail/xyz")).toBe(true);
     expect(isRestrictedTabUrl("http://127.0.0.1:8787/")).toBe(false);
     expect(isRestrictedTabUrl("https://app.example.com/lead/1")).toBe(false);
+  });
+
+  it("validates required fields and enforces verbatim flag on custom sensitive kinds", () => {
+    const custom = [
+      { key: "vendorEmail", label: "Vendor Email", kind: "email" as const, required: true },
+      { key: "notes", label: "Notes", kind: "text" as const },
+    ];
+    const resolved = resolveSchemaDef("CUSTOM", custom);
+    expect(resolved.fields[0].verbatim).toBe(true);
+    expect(resolved.fields[1].verbatim).toBe(false);
+
+    expect(validateRequiredFields("CUSTOM", custom, { vendorEmail: "" })).toEqual(["vendorEmail"]);
+    expect(validateRequiredFields("CUSTOM", custom, { vendorEmail: "a@b.test" })).toEqual([]);
   });
 });

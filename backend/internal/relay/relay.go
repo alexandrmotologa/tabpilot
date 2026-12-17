@@ -119,16 +119,17 @@ func (s *Service) Dispatch(ctx context.Context, req DispatchRequest) (DispatchRe
 
 	evidenceBytes, _ := json.Marshal(req.Evidence)
 	newDelivery := store.Delivery{
-		ID:             "del_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16],
-		IdempotencyKey: idemKey,
-		SchemaID:       string(req.SchemaID),
-		TargetURL:      strings.TrimSpace(req.TargetURL),
-		PageURL:        strings.TrimSpace(req.PageURL),
-		PageTitle:      strings.TrimSpace(req.PageTitle),
-		PayloadJSON:    string(canonical),
-		EvidenceJSON:   string(evidenceBytes),
-		Status:         store.StatusPending,
-		MaxAttempts:    4,
+		ID:                  "del_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16],
+		IdempotencyKey:      idemKey,
+		SchemaID:            string(req.SchemaID),
+		TargetURL:           strings.TrimSpace(req.TargetURL),
+		PageURL:             strings.TrimSpace(req.PageURL),
+		PageTitle:           strings.TrimSpace(req.PageTitle),
+		OriginalPayloadJSON: string(canonical),
+		PayloadJSON:         string(canonical),
+		EvidenceJSON:        string(evidenceBytes),
+		Status:              store.StatusPending,
+		MaxAttempts:         4,
 	}
 
 	saved, deduplicated, err := s.store.CreateOrGetIdempotent(ctx, newDelivery)

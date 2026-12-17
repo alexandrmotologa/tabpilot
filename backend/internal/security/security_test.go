@@ -51,6 +51,40 @@ func TestValidateWebhookURL(t *testing.T) {
 	if _, err := ValidateWebhookURL("http://192.168.1.2/hook", true); err == nil {
 		t.Fatal("expected RFC1918 private network to remain blocked when allowLocal=true")
 	}
+	if _, err := ValidateWebhookURL("http://host.docker.internal/hook", true); err == nil {
+		t.Fatal("expected .internal host to remain blocked")
+	}
+}
+
+func TestAuthMiddleware(t *testing.T) {
+	h := AuthMiddleware("secret-token-123", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	// Unprotected health endpoint remains accessible.
+	reqHealth := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+	recHealth := httptest.NewRecorder()
+	h.ServeHTTP(recHealth, reqHealth)
+	if recHealth.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/health, got %d", recHealth.Code)
+	}
+
+	// Missing token on /api/deliveries returns 401.
+	reqNoAuth := httptest.NewRequest(http.MethodGet, "/api/deliveries", nil)
+	recNoAuth := httptest.NewRecorder()
+	h.ServeHTTP(recNoAuth, reqNoAuth)
+	if recNoAuth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 on missing token, got %d", recNoAuth.Code)
+	}
+
+	// Valid Bearer token succeeds.
+	reqAuth := httptest.NewRequest(http.MethodGet, "/api/deliveries", nil)
+	reqAuth.Header.Set("Authorization", "Bearer secret-token-123")
+	recAuth := httptest.NewRecorder()
+	h.ServeHTTP(recAuth, reqAuth)
+	if recAuth.Code != http.StatusOK {
+		t.Fatalf("expected 200 with valid Bearer token, got %d", recAuth.Code)
+	}
 }
 
 func TestRedactCreditCards(t *testing.T) {

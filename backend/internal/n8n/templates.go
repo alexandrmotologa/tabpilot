@@ -40,16 +40,42 @@ func BuildWorkflow(schemaID schemas.SchemaID) (map[string]any, error) {
 
 	hmacVerifyJS := `const crypto = require('crypto');
 const secret = $env.TABPILOT_HMAC_SECRET || 'tabpilot-local-dev-secret-change-in-prod';
-const headers = $input.first().json.headers || {};
-const sigHeader = headers['x-tabpilot-signature'] || headers['X-TabPilot-Signature'] || '';
-const ts = headers['x-tabpilot-timestamp'] || headers['X-TabPilot-Timestamp'] || '';
-const body = JSON.stringify($input.first().json.body || {});
-const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + body).digest('hex');
+const item = $input.first().json || {};
+const headers = item.headers || {};
+const sigHeader = String(headers['x-tabpilot-signature'] || headers['X-TabPilot-Signature'] || '');
+const ts = String(headers['x-tabpilot-timestamp'] || headers['X-TabPilot-Timestamp'] || '');
+
+function sortKeys(val) {
+  if (Array.isArray(val)) return val.map(sortKeys);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const k of Object.keys(val).sort()) {
+      out[k] = sortKeys(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
+if (!sigHeader.startsWith('sha256=') || !ts) {
+  throw new Error('Missing X-TabPilot-Signature or X-TabPilot-Timestamp header');
+}
+
+const canonicalBody = typeof item.rawBody === 'string'
+  ? item.rawBody
+  : JSON.stringify(sortKeys(item.body || {}));
+const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + canonicalBody).digest('hex');
+
+const actualBuf = Buffer.from(sigHeader, 'utf8');
+const expectedBuf = Buffer.from(expected, 'utf8');
+if (actualBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(actualBuf, expectedBuf)) {
+  throw new Error('Invalid X-TabPilot-Signature');
+}
+
 return [{
   json: {
-    ...$input.first().json,
-    hmacVerified: Boolean(sigHeader) && sigHeader.startsWith('sha256='),
-    expectedPrefix: expected.slice(0, 18)
+    ...item,
+    hmacVerified: true
   }
 }];`
 
