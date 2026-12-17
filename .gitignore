@@ -1,0 +1,25 @@
+# Binaries and build outputs
+backend/tabpilot-daemon
+backend/tabpilot-daemon.exe
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Extension dependencies and build artifacts
+extension/node_modules/
+extension/dist/
+extension/.vite/
+
+# Environment and local secrets
+.env
+.env.local
+.env.*.local
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.log
+.chrome-test-profile/
