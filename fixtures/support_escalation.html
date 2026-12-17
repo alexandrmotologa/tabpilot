@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket INC-4821 - Webhook Batch Timeout Escalation</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px; margin: 32px auto; padding: 0 18px; color: #18181b; background: #f8fafc; }
+    .card { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 20px; }
+    h1 { margin: 0 0 10px; font-size: 20px; }
+    dl { display: grid; grid-template-columns: 180px 1fr; gap: 8px 12px; margin: 14px 0; }
+    dt { font-weight: 600; color: #52525b; }
+    dd { margin: 0; }
+  </style>
+</head>
+<body>
+  <section class="card">
+    <h1>Support Escalation: INC-4821</h1>
+    <dl>
+      <dt>Customer Email</dt><dd><a href="mailto:ops-alerts@veridian-pay.example">ops-alerts@veridian-pay.example</a></dd>
+      <dt>Account Tier</dt><dd>Enterprise SLA</dd>
+      <dt>Severity</dt><dd>P1 Critical</dd>
+      <dt>Ticket ID</dt><dd>INC-4821</dd>
+      <dt>Requested Action</dt><dd>Replay dead-lettered settlement callbacks from 14:00 UTC window</dd>
+    </dl>
+    <p id="issue-summary">
+      Settlement webhooks returning HTTP 503 after upstream gateway TLS certificate rotation; 184 customer invoices queued pending replay verification.
+    </p>
+  </section>
+</body>
+</html>

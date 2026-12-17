@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabPilot Side Panel</title>
+  <link rel="stylesheet" href="/src/sidepanel/sidepanel.css" />
+</head>
+<body>
+  <header class="panel-topbar">
+    <div class="brand">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="19" height="17" rx="3" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 3.5V20.5" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12.5 9H18M12.5 13H17" stroke="#60A5FA" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">tabpilot</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="daemonStatusPill" class="daemon-pill is-offline">Checking daemon</span>
+      <button type="button" id="toggleSettingsBtn" class="btn-topbar" aria-expanded="false" aria-controls="settingsDrawer">
+        Settings
+      </button>
+    </div>
+  </header>
+
+  <main class="panel-shell">
+    <h1 class="sr-only">TabPilot Side Panel</h1>
+    <section id="settingsDrawer" class="card settings-card" hidden aria-label="Gateway settings">
+      <div class="field-group">
+        <label for="daemonUrlInput">Go Daemon URL</label>
+        <input id="daemonUrlInput" type="url" class="text-input mono" />
+      </div>
+      <div class="field-group">
+        <label for="targetUrlInput">Target Webhook URL</label>
+        <input id="targetUrlInput" type="url" class="text-input mono" />
+      </div>
+      <div class="field-group">
+        <label for="apiTokenInput">API Bearer Token (optional)</label>
+        <input id="apiTokenInput" type="password" class="text-input mono" placeholder="Leave blank if unset" />
+      </div>
+      <div class="row-between">
+        <a id="openConsoleLink" href="http://127.0.0.1:8787/" target="_blank" rel="noreferrer" class="text-link">
+          Open Replay Console
+        </a>
+        <button type="button" id="saveSettingsBtn" class="btn-secondary">Save Settings</button>
+      </div>
+    </section>
+
+    <section class="card capture-card" aria-label="Active tab capture">
+      <div class="tab-meta">
+        <div class="tab-title" id="tabTitle">No page captured yet</div>
+        <div class="tab-url mono" id="tabUrl">Open a web page and capture</div>
+      </div>
+
+      <div class="capture-controls">
+        <div class="schema-select-wrap">
+          <label class="sr-only" for="schemaSelect">Extraction schema</label>
+          <select id="schemaSelect" class="select-input">
+            <option value="CRM_LEAD">CRM_LEAD</option>
+            <option value="SUPPORT_ESCALATION">SUPPORT_ESCALATION</option>
+            <option value="VENDOR_QUOTE">VENDOR_QUOTE</option>
+            <option value="CANDIDATE_INTAKE">CANDIDATE_INTAKE</option>
+            <option value="CUSTOM">CUSTOM</option>
+          </select>
+        </div>
+
+        <button type="button" id="captureBtn" class="btn-primary">
+          Capture Active Tab
+        </button>
+      </div>
+    </section>
+
+    <section id="customFieldsCard" class="card" hidden aria-label="Custom field builder">
+      <div class="row-between">
+        <h2 class="section-heading">Custom Fields</h2>
+        <button type="button" id="addCustomFieldBtn" class="btn-inline">Add Field</button>
+      </div>
+      <div id="customFieldsList" class="custom-fields-list"></div>
+    </section>
+
+    <div id="statusNotice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="reviewCard" class="card" hidden aria-label="Extracted field review">
+      <div class="row-between review-header">
+        <h2 class="section-heading">Human Review Gate</h2>
+        <span id="extractModeBadge" class="mode-badge mono">deterministic</span>
+      </div>
+
+      <div id="fieldsContainer" class="fields-list"></div>
+
+      <div class="dispatch-box">
+        <label class="checkbox-row">
+          <input type="checkbox" id="allowResendChk" />
+          <span>Generate fresh idempotency nonce (allow resend)</span>
+        </label>
+
+        <button type="button" id="approveDispatchBtn" class="btn-primary btn-full">
+          Approve &amp; Send to Gateway
+        </button>
+      </div>
+    </section>
+
+    <section id="receiptCard" class="card receipt-card" hidden aria-label="Dispatch receipt">
+      <div class="row-between">
+        <h2 class="section-heading">Gateway Receipt</h2>
+        <span id="receiptStatusBadge" class="status-badge"></span>
+      </div>
+      <dl class="receipt-meta">
+        <div>
+          <dt>Delivery ID</dt>
+          <dd id="receiptDeliveryId" class="mono"></dd>
+        </div>
+        <div>
+          <dt>HTTP / Latency</dt>
+          <dd id="receiptLatency" class="mono tabular"></dd>
+        </div>
+        <div>
+          <dt>Idempotency Key</dt>
+          <dd id="receiptIdemKey" class="mono break-all"></dd>
+        </div>
+      </dl>
+      <a id="receiptConsoleLink" href="http://127.0.0.1:8787/" target="_blank" rel="noreferrer" class="btn-secondary btn-full">
+        Inspect in Replay Console
+      </a>
+    </section>
+  </main>
+
+  <script type="module" src="/src/sidepanel/sidepanel.ts"></script>
+</body>
+</html>

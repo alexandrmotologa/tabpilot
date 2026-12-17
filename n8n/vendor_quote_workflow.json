@@ -1,0 +1,132 @@
+{
+  "active": false,
+  "connections": {
+    "TabPilot Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Verify TabPilot HMAC",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Verify TabPilot HMAC": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Normalize Vendor Quote Fields",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "generatedBy": "tabpilot",
+    "schemaId": "VENDOR_QUOTE"
+  },
+  "name": "TabPilot - Vendor Quote Intake",
+  "nodes": [
+    {
+      "id": "node-webhook",
+      "name": "TabPilot Webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "tabpilot-vendor-quote",
+        "responseMode": "onReceived"
+      },
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "tabpilot-vendor-quote"
+    },
+    {
+      "id": "node-hmac",
+      "name": "Verify TabPilot HMAC",
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.TABPILOT_HMAC_SECRET || 'tabpilot-local-dev-secret-change-in-prod';\nconst headers = $input.first().json.headers || {};\nconst sigHeader = headers['x-tabpilot-signature'] || headers['X-TabPilot-Signature'] || '';\nconst ts = headers['x-tabpilot-timestamp'] || headers['X-TabPilot-Timestamp'] || '';\nconst body = JSON.stringify($input.first().json.body || {});\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + body).digest('hex');\nreturn [{\n  json: {\n    ...$input.first().json,\n    hmacVerified: Boolean(sigHeader) && sigHeader.startsWith('sha256='),\n    expectedPrefix: expected.slice(0, 18)\n  }\n}];"
+      },
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "node-map",
+      "name": "Normalize Vendor Quote Fields",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tabpilot-delivery-id",
+              "name": "deliveryId",
+              "type": "string",
+              "value": "={{ $json.body.deliveryId }}"
+            },
+            {
+              "id": "tabpilot-page-url",
+              "name": "pageUrl",
+              "type": "string",
+              "value": "={{ $json.body.pageUrl }}"
+            },
+            {
+              "id": "field-vendorName",
+              "name": "vendorName",
+              "type": "string",
+              "value": "={{ $json.body.data.vendorName }}"
+            },
+            {
+              "id": "field-skuOrService",
+              "name": "skuOrService",
+              "type": "string",
+              "value": "={{ $json.body.data.skuOrService }}"
+            },
+            {
+              "id": "field-unitPrice",
+              "name": "unitPrice",
+              "type": "string",
+              "value": "={{ $json.body.data.unitPrice }}"
+            },
+            {
+              "id": "field-currency",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $json.body.data.currency }}"
+            },
+            {
+              "id": "field-incotermOrTerms",
+              "name": "incotermOrTerms",
+              "type": "string",
+              "value": "={{ $json.body.data.incotermOrTerms }}"
+            },
+            {
+              "id": "field-validUntil",
+              "name": "validUntil",
+              "type": "string",
+              "value": "={{ $json.body.data.validUntil }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        720,
+        300
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

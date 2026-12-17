@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabPilot Replay &amp; Audit Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="3" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M9 3.5V20.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12.5 9H18M12.5 13H17" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">tabpilot</span>
+        <span class="brand-surface">Replay Console</span>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="receiver-group" role="group" aria-label="Test receiver response mode">
+          <span class="receiver-label">Test Receiver</span>
+          <button type="button" class="mode-btn" data-mode="200">200 OK</button>
+          <button type="button" class="mode-btn" data-mode="fail_once">Fail Once</button>
+          <button type="button" class="mode-btn" data-mode="503">503 Simulate</button>
+          <button type="button" class="mode-btn" data-mode="429">429 Rate Limit</button>
+        </div>
+
+        <button type="button" id="refreshBtn" class="btn-ghost-dark" aria-label="Refresh deliveries">
+          Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+    <section class="toolbar" aria-label="Queue filters and summary">
+      <div class="stat-strip" id="statStrip">
+        <button type="button" class="stat-pill is-active" data-status="ALL">
+          <span>All</span>
+          <strong class="mono tabular" id="statTotal">0</strong>
+        </button>
+        <button type="button" class="stat-pill" data-status="DELIVERED">
+          <span>Delivered</span>
+          <strong class="mono tabular text-emerald" id="statDelivered">0</strong>
+        </button>
+        <button type="button" class="stat-pill" data-status="RETRYING">
+          <span>Retrying</span>
+          <strong class="mono tabular text-amber" id="statRetrying">0</strong>
+        </button>
+        <button type="button" class="stat-pill" data-status="DEAD_LETTER">
+          <span>Dead Letter</span>
+          <strong class="mono tabular text-crimson" id="statDeadLetter">0</strong>
+        </button>
+      </div>
+
+      <div class="toolbar-actions">
+        <label class="sr-only" for="searchInput">Filter deliveries</label>
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="Search schema, URL, payload, or key..."
+          autocomplete="off"
+        />
+        <div class="n8n-export-group">
+          <label class="sr-only" for="n8nSchemaSelect">n8n Blueprint Schema</label>
+          <select id="n8nSchemaSelect" class="select-input">
+            <option value="CRM_LEAD">CRM_LEAD</option>
+            <option value="SUPPORT_ESCALATION">SUPPORT_ESCALATION</option>
+            <option value="VENDOR_QUOTE">VENDOR_QUOTE</option>
+            <option value="CANDIDATE_INTAKE">CANDIDATE_INTAKE</option>
+          </select>
+          <button type="button" id="exportN8NBtn" class="btn-secondary">
+            Export n8n JSON
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toastBanner" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <div class="workspace">
+      <section class="queue-panel" aria-label="Webhook delivery outbox">
+        <div class="panel-header">
+          <h1>Outbox Queue</h1>
+          <span class="meta-text mono tabular" id="queueMeta">0 deliveries</span>
+        </div>
+
+        <div id="emptyQueue" class="empty-state" hidden>
+          <p class="empty-title">No webhook deliveries yet</p>
+          <p class="empty-hint">
+            Capture an active page in the Chrome Side Panel and click Approve &amp; Send to Gateway, or dispatch a test payload below.
+          </p>
+          <button type="button" id="seedSampleBtn" class="btn-primary">
+            Send Sample Dispatch
+          </button>
+        </div>
+
+        <div class="table-wrap" id="queueTableWrap">
+          <table class="delivery-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Schema &amp; Target</th>
+                <th>Attempts</th>
+                <th>Latency</th>
+                <th>Updated</th>
+                <th class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="deliveryRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="Delivery inspector">
+        <div class="panel-header">
+          <div class="inspector-tabs" role="tablist" aria-label="Inspector view">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="inspector">
+              Delivery Inspector
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="receiver">
+              Test Receiver Log
+            </button>
+          </div>
+          <span class="meta-text mono" id="selectedIdLabel">No selection</span>
+        </div>
+
+        <div id="tabInspector" class="tab-body">
+          <div id="inspectorEmpty" class="inspector-empty">
+            <p>Select a delivery from the outbox queue to inspect payload fields, verbatim evidence, attempt history, and replay controls.</p>
+          </div>
+
+          <div id="inspectorContent" hidden>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Delivery ID</span>
+                <span class="detail-value mono" id="detailId"></span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Status</span>
+                <span id="detailStatusBadge" class="status-badge"></span>
+              </div>
+              <div class="detail-item detail-span">
+                <span class="detail-label">Idempotency Key (SHA-256)</span>
+                <span class="detail-value mono break-all" id="detailIdemKey"></span>
+              </div>
+              <div class="detail-item detail-span">
+                <span class="detail-label">Target Webhook</span>
+                <span class="detail-value mono break-all" id="detailTarget"></span>
+              </div>
+              <div class="detail-item detail-span">
+                <span class="detail-label">Source Page</span>
+                <span class="detail-value break-all" id="detailSource"></span>
+              </div>
+            </div>
+
+            <div class="editor-section">
+              <div class="section-row">
+                <label class="section-label" for="payloadEditor">Payload JSON (Editable for Replay)</label>
+                <div class="editor-actions">
+                  <button type="button" id="replayOriginalBtn" class="btn-secondary">
+                    Replay Now
+                  </button>
+                  <button type="button" id="replayEditedBtn" class="btn-primary">
+                    Save &amp; Replay
+                  </button>
+                </div>
+              </div>
+              <textarea id="payloadEditor" class="code-editor mono" rows="11" spellcheck="false"></textarea>
+              <p id="payloadError" class="inline-error" hidden></p>
+            </div>
+
+            <div class="subpanel">
+              <h2>Payload Diff vs Original</h2>
+              <pre id="diffViewer" class="diff-box mono"></pre>
+            </div>
+
+            <div class="subpanel">
+              <h2>Attempt History</h2>
+              <ul id="attemptsList" class="attempts-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="tabReceiver" class="tab-body" hidden>
+          <div class="receiver-info">
+            <p class="receiver-endpoint">
+              Built-in local receiver endpoint:
+              <code class="mono">http://127.0.0.1:8787/api/test-receiver</code>
+            </p>
+          </div>
+          <ul id="receiverLogsList" class="attempts-list"></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

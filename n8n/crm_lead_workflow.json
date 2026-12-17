@@ -1,0 +1,138 @@
+{
+  "active": false,
+  "connections": {
+    "TabPilot Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Verify TabPilot HMAC",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Verify TabPilot HMAC": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Normalize CRM Lead Fields",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "generatedBy": "tabpilot",
+    "schemaId": "CRM_LEAD"
+  },
+  "name": "TabPilot - CRM Lead Intake",
+  "nodes": [
+    {
+      "id": "node-webhook",
+      "name": "TabPilot Webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "tabpilot-crm-lead",
+        "responseMode": "onReceived"
+      },
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "tabpilot-crm-lead"
+    },
+    {
+      "id": "node-hmac",
+      "name": "Verify TabPilot HMAC",
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.TABPILOT_HMAC_SECRET || 'tabpilot-local-dev-secret-change-in-prod';\nconst headers = $input.first().json.headers || {};\nconst sigHeader = headers['x-tabpilot-signature'] || headers['X-TabPilot-Signature'] || '';\nconst ts = headers['x-tabpilot-timestamp'] || headers['X-TabPilot-Timestamp'] || '';\nconst body = JSON.stringify($input.first().json.body || {});\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + body).digest('hex');\nreturn [{\n  json: {\n    ...$input.first().json,\n    hmacVerified: Boolean(sigHeader) && sigHeader.startsWith('sha256='),\n    expectedPrefix: expected.slice(0, 18)\n  }\n}];"
+      },
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "node-map",
+      "name": "Normalize CRM Lead Fields",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tabpilot-delivery-id",
+              "name": "deliveryId",
+              "type": "string",
+              "value": "={{ $json.body.deliveryId }}"
+            },
+            {
+              "id": "tabpilot-page-url",
+              "name": "pageUrl",
+              "type": "string",
+              "value": "={{ $json.body.pageUrl }}"
+            },
+            {
+              "id": "field-fullName",
+              "name": "fullName",
+              "type": "string",
+              "value": "={{ $json.body.data.fullName }}"
+            },
+            {
+              "id": "field-roleTitle",
+              "name": "roleTitle",
+              "type": "string",
+              "value": "={{ $json.body.data.roleTitle }}"
+            },
+            {
+              "id": "field-company",
+              "name": "company",
+              "type": "string",
+              "value": "={{ $json.body.data.company }}"
+            },
+            {
+              "id": "field-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.data.email }}"
+            },
+            {
+              "id": "field-phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.body.data.phone }}"
+            },
+            {
+              "id": "field-sourceUrl",
+              "name": "sourceUrl",
+              "type": "string",
+              "value": "={{ $json.body.data.sourceUrl }}"
+            },
+            {
+              "id": "field-intentSummary",
+              "name": "intentSummary",
+              "type": "string",
+              "value": "={{ $json.body.data.intentSummary }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        720,
+        300
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

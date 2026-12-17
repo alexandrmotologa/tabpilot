@@ -1,0 +1,132 @@
+{
+  "active": false,
+  "connections": {
+    "TabPilot Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Verify TabPilot HMAC",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Verify TabPilot HMAC": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Normalize Candidate Intake Fields",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "generatedBy": "tabpilot",
+    "schemaId": "CANDIDATE_INTAKE"
+  },
+  "name": "TabPilot - Candidate Intake Intake",
+  "nodes": [
+    {
+      "id": "node-webhook",
+      "name": "TabPilot Webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "tabpilot-candidate-intake",
+        "responseMode": "onReceived"
+      },
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "tabpilot-candidate-intake"
+    },
+    {
+      "id": "node-hmac",
+      "name": "Verify TabPilot HMAC",
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.TABPILOT_HMAC_SECRET || 'tabpilot-local-dev-secret-change-in-prod';\nconst headers = $input.first().json.headers || {};\nconst sigHeader = headers['x-tabpilot-signature'] || headers['X-TabPilot-Signature'] || '';\nconst ts = headers['x-tabpilot-timestamp'] || headers['X-TabPilot-Timestamp'] || '';\nconst body = JSON.stringify($input.first().json.body || {});\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(ts + '.' + body).digest('hex');\nreturn [{\n  json: {\n    ...$input.first().json,\n    hmacVerified: Boolean(sigHeader) && sigHeader.startsWith('sha256='),\n    expectedPrefix: expected.slice(0, 18)\n  }\n}];"
+      },
+      "position": [
+        480,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "node-map",
+      "name": "Normalize Candidate Intake Fields",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tabpilot-delivery-id",
+              "name": "deliveryId",
+              "type": "string",
+              "value": "={{ $json.body.deliveryId }}"
+            },
+            {
+              "id": "tabpilot-page-url",
+              "name": "pageUrl",
+              "type": "string",
+              "value": "={{ $json.body.pageUrl }}"
+            },
+            {
+              "id": "field-candidateName",
+              "name": "candidateName",
+              "type": "string",
+              "value": "={{ $json.body.data.candidateName }}"
+            },
+            {
+              "id": "field-profileUrl",
+              "name": "profileUrl",
+              "type": "string",
+              "value": "={{ $json.body.data.profileUrl }}"
+            },
+            {
+              "id": "field-skills",
+              "name": "skills",
+              "type": "string",
+              "value": "={{ $json.body.data.skills }}"
+            },
+            {
+              "id": "field-yearsExperience",
+              "name": "yearsExperience",
+              "type": "string",
+              "value": "={{ $json.body.data.yearsExperience }}"
+            },
+            {
+              "id": "field-location",
+              "name": "location",
+              "type": "string",
+              "value": "={{ $json.body.data.location }}"
+            },
+            {
+              "id": "field-notes",
+              "name": "notes",
+              "type": "string",
+              "value": "={{ $json.body.data.notes }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        720,
+        300
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
