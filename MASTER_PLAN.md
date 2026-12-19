@@ -12,17 +12,17 @@ Knowledge workers in operations, recruiting, sales, and procurement copy data ma
 2. **Blind automation scripts:** Scraping scripts either run brittle CSS selectors without user review or fire webhooks blindly without verifying sensitive fields before mutating CRM/ERP records.
 3. **Silent webhook drops:** When a browser extension sends an extraction payload directly to an external webhook or n8n endpoint and the endpoint times out or rate-limits, the user loses the work with no retry queue or payload audit log.
 
-### 1.2 Ecosystem Audit Across `B:\workgit` (0% Overlap)
-An audit of existing repositories in `B:\workgit` confirms zero functional duplication:
-- `browserpilot`: Autonomous headless CDP vision-language web agent (`a11y` grounding + human takeover) for multi-step navigation tasks, not a lightweight Chrome MV3 Side Panel capture tool.
-- `crawlcraft`: Asynchronous server-side web crawler and markdown synthesizer for RAG pipelines, without interactive extension UI or webhook replay queues.
-- `domdrift`: CDP three-tier self-healing scraper engine in Go for scheduled server-side scraping pipelines, whereas `tabpilot` runs inside the user's active tab on demand.
-- `defectflow`: Captures 60-second rolling bug-triage ring buffers (HAR, console, keyframes) for Jira/GitHub/Linear bug reports, not business entity extraction into CRM/n8n.
-- `omnivault`: Local-first read-it-later PWA with SQLite FTS5 web clipping and margin notes for personal research, with no outbound webhook gateway or schema extraction.
-- `formpilot`: Server-side unstructured text-to-CRM reverse-ETL ingestion engine, without a browser extension content script or DOM quote highlighter.
-- `hookrelay` & `idemgate`: Backend multi-tenant webhook fan-out / reactive Java sidecar infrastructure, not a local desktop companion daemon paired with a Chrome Side Panel.
-- `har2flow`: Converts exported static HAR network recordings into offline API flow graphs.
-- `n8n-nodes-guardrails`, `n8n-enterprise-ai-pack`, & `n8nflow-guard`: Server-side n8n nodes, workflow packs, and static workflow JSON linters, with zero browser-extension DOM capture component.
+### 1.2 Ecosystem Positioning (0% Overlap)
+Positioned against companion repositories with zero functional duplication:
+- [browserpilot](https://github.com/alexandrmotologa/browserpilot): Autonomous headless CDP vision-language web agent (`a11y` grounding + human takeover) for multi-step navigation tasks, not a lightweight Chrome MV3 Side Panel capture tool.
+- [crawlcraft](https://github.com/alexandrmotologa/crawlcraft): Asynchronous server-side web crawler and markdown synthesizer for RAG pipelines, without interactive extension UI or webhook replay queues.
+- [domdrift](https://github.com/alexandrmotologa/domdrift): CDP three-tier self-healing scraper engine in Go for scheduled server-side scraping pipelines, whereas `tabpilot` runs inside the user's active tab on demand.
+- [defectflow](https://github.com/alexandrmotologa/defectflow): Captures 60-second rolling bug-triage ring buffers (HAR, console, keyframes) for Jira/GitHub/Linear bug reports, not business entity extraction into CRM/n8n.
+- [omnivault](https://github.com/alexandrmotologa/omnivault): Local-first read-it-later PWA with SQLite FTS5 web clipping and margin notes for personal research, with no outbound webhook gateway or schema extraction.
+- [formpilot](https://github.com/alexandrmotologa/formpilot): Server-side unstructured text-to-CRM reverse-ETL ingestion engine, without a browser extension content script or DOM quote highlighter.
+- [hookrelay](https://github.com/alexandrmotologa/hookrelay) & [idemgate](https://github.com/alexandrmotologa/idemgate): Backend multi-tenant webhook fan-out / reactive Java sidecar infrastructure, not a local desktop companion daemon paired with a Chrome Side Panel.
+- [har2flow](https://github.com/alexandrmotologa/har2flow): Converts exported static HAR network recordings into offline API flow graphs.
+- [n8n-nodes-guardrails](https://github.com/alexandrmotologa/n8n-nodes-guardrails), [n8n-enterprise-ai-pack](https://github.com/alexandrmotologa/n8n-enterprise-ai-pack), & [n8nflow-guard](https://github.com/alexandrmotologa/n8nflow-guard): Server-side n8n nodes, workflow packs, and static workflow JSON linters, with zero browser-extension DOM capture component.
 - `tabpilot` (this project): Lives directly inside the user's active Chromium tab via **Chrome Manifest V3 Side Panel**, extracts structured entities (`CRM_LEAD`, `SUPPORT_ESCALATION`, `VENDOR_QUOTE`, `CANDIDATE_INTAKE`, plus custom fields) anchored to exact DOM element selectors and source text quotes, enforces a 1-click editable human review gate inside the Side Panel, and dispatches deliveries through a **Go 1.27 Idempotent Webhook Replay Daemon** with an embedded local SQLite WAL queue and importable n8n workflow blueprints.
 
 ### 1.3 Portfolio, GitHub and LinkedIn Positioning
@@ -114,12 +114,12 @@ An audit of existing repositories in `B:\workgit` confirms zero functional dupli
 - **Language:** Clean English-only UI (`EN`) across Chrome Side Panel and Go Embedded Console.
 - **No Mockups:** Real Chromium extension loaded via `--load-extension=...` against realistic local HTML test pages (CRM/Email/Quote/Candidate fixtures) and real HTTP calls into the compiled Go daemon and test receiver.
 - **Responsive & Accessible:** Side Panel fluid from `320px` to `480px` width (`0` horizontal overflow, `white-space: nowrap; flex-shrink: 0` on action buttons/badges); Go Web Console verified across `320px` to `1920px` + `accesslumens` (`0` Critical/Serious issues).
-- **Portfolio Integration:** Omit Vercel deploy; publish real unpacked extension + Go source on GitHub, capture real Chrome Side Panel + Go Console screenshots and demo GIF (`docs/images/tabpilot_demo.gif`), and run `mtlg-portfolio-sync` + `B:\workgit\broadcast_x.js`.
+- **Release Artifact:** Omit Vercel deploy; publish real unpacked extension + Go source on GitHub, and capture real Chrome Side Panel + Go Console screenshots and demo GIF (`docs/images/tabpilot_demo.gif`).
 
 ## 6. Directory Structure
 
 ```text
-B:\workgit\tabpilot\
+tabpilot/
 ├── extension/
 │   ├── manifest.json                        # MV3 config (activeTab, sidePanel, scripting, storage)
 │   ├── package.json                         # Vite / TypeScript MV3 bundler + Vitest
@@ -158,5 +158,5 @@ B:\workgit\tabpilot\
    - Implement HTTP gateway (`/api/extract`, `/api/dispatch`, `/api/replay/:id`, `/api/deliveries`, `/api/test-receiver`), HMAC signing, SHA-256 idempotency, anti-SSRF guard, AI + deterministic extraction, and `go test ./...`.
 3. **Phase 3: Embedded Replay Console, Fixtures & n8n Templates (`backend/internal/web/`, `fixtures/`, `n8n/`)**
    - Build clean responsive Replay Console UI + simulated failure/recovery test target + exportable n8n workflow JSONs.
-4. **Phase 4: Real Chromium MV3 E2E Verification, Branding, Media & Portfolio Sync**
-   - Run `go test ./...`, extension unit tests/build, launch real Chromium with `--load-extension`, run full capture -> 503 failure -> replay flow + responsive & `accesslumens` audit, generate logo/screenshots/demo GIF (`docs/images/tabpilot_demo.gif`), update README, sync `mtlg-site` + `mtlglabs-space`, and broadcast via `B:\workgit\broadcast_x.js`.
+4. **Phase 4: Real Chromium MV3 E2E Verification, Branding, Media & Release**
+   - Run `go test ./...`, extension unit tests/build, launch real Chromium with `--load-extension`, run full capture -> 503 failure -> replay flow + responsive & `accesslumens` audit, generate logo/screenshots/demo GIF (`docs/images/tabpilot_demo.gif`), and update README.

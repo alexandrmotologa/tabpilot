@@ -24,15 +24,15 @@
 
 ## Ecosystem Positioning (0% Overlap)
 
-Within the `B:\workgit` repository collection, `tabpilot` occupies a distinct role:
+`tabpilot` occupies a distinct role relative to companion projects:
 
-- `browserpilot` runs headless autonomous CDP navigation with vision grounding; `tabpilot` runs interactively inside the user's own Chrome tab via the Manifest V3 Side Panel.
-- `crawlcraft` and `domdrift` run server-side crawls and self-healing scheduled scrapers; `tabpilot` captures only when the user opens the Side Panel and triggers extraction.
-- `defectflow` records 60-second bug triage ring buffers (HAR, console, keyframes) for Jira or Linear issues; `tabpilot` extracts operational records (leads, escalations, vendor quotes, candidates) into CRMs and n8n workflows.
-- `omnivault` stores personal web clippings and margin notes in a local-first PWA; `tabpilot` validates schemas, enforces human approval, and delivers signed webhooks.
-- `formpilot` parses raw server-side text into CRM records; `tabpilot` grounds extractions directly against live browser DOM elements with click-to-highlight verification.
-- `hookrelay` and `idemgate` provide backend multi-tenant webhook fan-out and reactive Java sidecars; `tabpilot` pairs a desktop Go replay daemon (`127.0.0.1:8787`) directly with a Chrome MV3 extension and n8n blueprints.
-- `n8n-nodes-guardrails`, `n8n-enterprise-ai-pack`, `n8nflow-guard`, and `har2flow` operate on server-side n8n nodes, workflow linting, and offline HAR graphs with no browser capture surface.
+- [browserpilot](https://github.com/alexandrmotologa/browserpilot) runs headless autonomous CDP navigation with vision grounding; `tabpilot` runs interactively inside the user's own Chrome tab via the Manifest V3 Side Panel.
+- [crawlcraft](https://github.com/alexandrmotologa/crawlcraft) and [domdrift](https://github.com/alexandrmotologa/domdrift) run server-side crawls and self-healing scheduled scrapers; `tabpilot` captures only when the user opens the Side Panel and triggers extraction.
+- [defectflow](https://github.com/alexandrmotologa/defectflow) records 60-second bug triage ring buffers (HAR, console, keyframes) for Jira or Linear issues; `tabpilot` extracts operational records (leads, escalations, vendor quotes, candidates) into CRMs and n8n workflows.
+- [omnivault](https://github.com/alexandrmotologa/omnivault) stores personal web clippings and margin notes in a local-first PWA; `tabpilot` validates schemas, enforces human approval, and delivers signed webhooks.
+- [formpilot](https://github.com/alexandrmotologa/formpilot) parses raw server-side text into CRM records; `tabpilot` grounds extractions directly against live browser DOM elements with click-to-highlight verification.
+- [hookrelay](https://github.com/alexandrmotologa/hookrelay) and [idemgate](https://github.com/alexandrmotologa/idemgate) provide backend multi-tenant webhook fan-out and reactive Java sidecars; `tabpilot` pairs a desktop Go replay daemon (`127.0.0.1:8787`) directly with a Chrome MV3 extension and n8n blueprints.
+- [n8n-nodes-guardrails](https://github.com/alexandrmotologa/n8n-nodes-guardrails), [n8n-enterprise-ai-pack](https://github.com/alexandrmotologa/n8n-enterprise-ai-pack), [n8nflow-guard](https://github.com/alexandrmotologa/n8nflow-guard), and [har2flow](https://github.com/alexandrmotologa/har2flow) operate on server-side n8n nodes, workflow linting, and offline HAR graphs with no browser capture surface.
 
 ## Interface & Live Execution
 
